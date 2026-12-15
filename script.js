@@ -168,6 +168,48 @@ function adjacent(selector, post, label) {
     a.textContent = label + " · " + post.title;
   }
 }
+// Keep the source characters intact. Only numeric runs use left-to-right order.
+function formatArabic(article) {
+  const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const tokens =
+    /\[سورة [^\]\n]+\]|﴿[٠-٩]+﴾|\(?[0-9]+ مرات\)?|\(?[0-9]+ مرة\)?|[^\s]+ +[ۖۗۘۙۚۛۜ.]|﴿[^\s﴾]+|[^\s﴿]+﴾[،.؟]?/gu;
+  for (const node of nodes) {
+    const source = node.data;
+    const parts = document.createDocumentFragment();
+    let offset = 0;
+    for (const match of source.matchAll(tokens)) {
+      const text = match[0];
+      const span = document.createElement("span");
+      span.className = "unit";
+      if (text.startsWith("[سورة ")) {
+        span.classList.add("citation");
+        const range = text.match(/[0-9]+ *- *[0-9]+/);
+        if (range) {
+          const numbers = document.createElement("bdi");
+          numbers.dir = "ltr";
+          numbers.textContent = range[0];
+          span.append(
+            text.slice(0, range.index),
+            numbers,
+            text.slice(range.index + range[0].length),
+          );
+        } else span.textContent = text;
+      } else span.textContent = text;
+      parts.append(source.slice(offset, match.index), span);
+      offset = match.index + text.length;
+    }
+    if (offset) {
+      parts.append(source.slice(offset));
+      node.replaceWith(parts);
+    }
+  }
+  for (const count of article.querySelectorAll("code")) {
+    if (/^×\d+$/.test(count.textContent)) count.dir = "ltr";
+  }
+}
+
 async function show() {
   const token = ++request;
   current = posts.find((p) => p.id === location.hash.slice(1)) || posts[0];
@@ -200,6 +242,7 @@ async function show() {
       if (normalize(value) === "بسم الله الرحمن الرحيم")
         el.classList.add("basmala");
     }
+    formatArabic(article);
     article.setAttribute("aria-busy", "false");
   } catch {
     if (token === request) failure(show);
