@@ -1,44 +1,100 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>الأوراد والأحزاب</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap">
-    <link rel="stylesheet" href="styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-</head>
-<body data-theme="dark">
+    <meta
+      name="description"
+      content="مجموعة من الأوراد والأحزاب والأدعية والصلوات، للقراءة على الهاتف والحاسوب."
+    />
+    <link rel="icon" href="assets/seal.svg" />
+    <link rel="stylesheet" href="styles.css?v=2" />
+    <script defer src="assets/marked.min.js"></script>
+    <script defer src="script.js?v=2"></script>
+  </head>
+  <body>
+    <a class="skip" href="#reading">انتقل إلى النص</a>
     <header>
-        <button class="menu-toggle">☰</button>
-        <h1>الأوراد والأحزاب</h1>
-    </header>
-    <aside>
-        <div class="sidebar-controls">
-            <div class="font-controls">
-                <label>حجم الخط:</label>
-                <button id="font-decrease">-</button>
-                <button id="font-increase">+</button>
-            </div>
-            <div class="theme-controls">
-                <label>المظهر:</label>
-                <div class="theme-buttons">
-                    <button class="theme-btn active" data-theme="dark" title="داكن"></button>
-                    <button class="theme-btn" data-theme="sunset" title="غروب"></button>
-                    <button class="theme-btn" data-theme="ocean" title="محيط"></button>
-                    <button class="theme-btn" data-theme="forest" title="غابة"></button>
-                    <button class="theme-btn" data-theme="cream" title="كريمي"></button>
-                    <button class="theme-btn" data-theme="warm" title="دافئ"></button>
-                    <button class="theme-btn" data-theme="matrix" title="ماتريكس"></button>
-                </div>
-            </div>
+      <div class="bar">
+        <button
+          id="menu"
+          aria-controls="library"
+          aria-expanded="false"
+          aria-label="فتح الفهرس"
+        >
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h12" /></svg>
+        </button>
+        <a class="brand" href="#awrad"
+          ><img src="assets/seal.svg" width="44" height="44" alt="" />الأوراد
+          والأحزاب</a
+        >
+        <div class="tools">
+          <button
+            id="save"
+            aria-label="حفظ في المفضلة"
+            title="حفظ في المفضلة"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17 6 21Z" />
+            </svg>
+          </button>
+          <button
+            id="options"
+            aria-label="إعدادات القراءة"
+            aria-expanded="false"
+            aria-controls="settings"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3" />
+              <circle cx="13" cy="6" r="2" />
+              <circle cx="8" cy="12" r="2" />
+              <circle cx="16" cy="18" r="2" /></svg
+            ><span>إعدادات القراءة</span>
+          </button>
         </div>
-        <ul class="sidebar-nav"></ul>
-    </aside>
-    <main id="main-content"></main>
-    <footer>
-        <p>الأوراد والأحزاب &copy; ٢٠٢٥</p>
-    </footer> 
-    <script src="script.js"></script>
-</body>
+        <div id="settings" hidden>
+          <div class="scale">
+            حجم الخط<button id="smaller" aria-label="تصغير الخط">−</button
+            ><output id="size"></output
+            ><button id="larger" aria-label="تكبير الخط">+</button>
+          </div>
+          <div id="colors" aria-label="ألوان القراءة"></div>
+        </div>
+      </div>
+      <div id="progress"></div>
+    </header>
+    <div class="layout">
+      <div id="veil" hidden></div>
+      <aside id="library" aria-label="الفهرس">
+        <div class="tabs">
+          <button id="all" aria-pressed="true">الفهرس</button
+          ><button id="saved" aria-pressed="false">المفضلة</button
+          ><button id="close" aria-label="إغلاق الفهرس">×</button>
+        </div>
+        <label class="search"
+          ><svg viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" /></svg
+          ><input
+            id="query"
+            aria-label="بحث في العناوين"
+            type="search"
+            placeholder="ابحث في العناوين…"
+        /></label>
+        <nav aria-label="الأوراد والأحزاب"></nav>
+      </aside>
+      <main id="reading" tabindex="-1">
+        <div class="hero">
+          <div class="number"></div>
+          <h1></h1>
+          <div class="flourish" aria-hidden="true">✦</div>
+        </div>
+        <article aria-busy="true">جارٍ تحميل النص…</article>
+        <footer><a id="prev"></a><a id="next"></a></footer>
+      </main>
+    </div>
+  </body>
 </html>
+

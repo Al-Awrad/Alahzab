@@ -1,132 +1,229 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const menuToggle = document.querySelector('.menu-toggle');
-    const sidebar = document.querySelector('aside');
-    const nav = document.querySelector('.sidebar-nav');
-    const main = document.getElementById('main-content');
-
-    // Font size and theme controls
-    let currentFontSize = 1;
-    const minFontSize = 1;
-    const maxFontSize = 3;
-    const fontStep = 0.5;
-
-    // Mobile menu toggle
-    menuToggle.addEventListener('click', function () {
-        sidebar.style.display = (sidebar.style.display === 'none' || sidebar.style.display === '') ? 'block' : 'none';
-    });
-
-    // Initial setup for mobile devices
-    function setupForMobile() {
-        sidebar.style.display = window.innerWidth <= 768 ? 'none' : 'block';
-    }
-    setupForMobile();
-    window.addEventListener('resize', setupForMobile);
-
-    // Mobile header hide/show on scroll
-    let lastScrollY = 0;
-    const header = document.querySelector('header');
-    function handleScroll() {
-        if (window.innerWidth <= 768) {
-            const currentScrollY = window.scrollY;
-            if (currentScrollY > lastScrollY && currentScrollY > 100) {
-                header.classList.add('hidden');
-            } else if (currentScrollY < lastScrollY || currentScrollY <= 50) {
-                header.classList.remove('hidden');
-            }
-            lastScrollY = currentScrollY;
-        }
-    }
-    window.addEventListener('scroll', handleScroll);
-
-    // Font size controls
-    const fontIncreaseBtn = document.getElementById('font-increase');
-    const fontDecreaseBtn = document.getElementById('font-decrease');
-
-    const savedFontSize = localStorage.getItem('fontSizeMultiplier');
-    if (savedFontSize) {
-        currentFontSize = parseFloat(savedFontSize);
-        updateFontSize();
-    }
-
-    function updateFontSize() {
-        document.documentElement.style.setProperty('--paragraph-font-size-multiplier', currentFontSize);
-        localStorage.setItem('fontSizeMultiplier', currentFontSize.toString());
-    }
-
-    fontIncreaseBtn.addEventListener('click', function () {
-        if (currentFontSize < maxFontSize) {
-            currentFontSize = Math.round((currentFontSize + fontStep) * 10) / 10;
-            updateFontSize();
-        }
-    });
-
-    fontDecreaseBtn.addEventListener('click', function () {
-        if (currentFontSize > minFontSize) {
-            currentFontSize = Math.round((currentFontSize - fontStep) * 10) / 10;
-            updateFontSize();
-        }
-    });
-
-    // Theme controls
-    const themeButtons = document.querySelectorAll('.theme-btn');
-    const savedTheme = localStorage.getItem('selectedTheme') || 'dark';
-    document.body.setAttribute('data-theme', savedTheme);
-    themeButtons.forEach(btn => {
-        btn.classList.remove('active');
-        if (btn.getAttribute('data-theme') === savedTheme) {
-            btn.classList.add('active');
-        }
-    });
-    themeButtons.forEach(button => {
-        button.addEventListener('click', function () {
-            const selectedTheme = this.getAttribute('data-theme');
-            themeButtons.forEach(btn => btn.classList.remove('active'));
-            this.classList.add('active');
-            document.body.setAttribute('data-theme', selectedTheme);
-            localStorage.setItem('selectedTheme', selectedTheme);
-        });
-    });
-
-            // 🔽 Load posts dynamically from posts.json
-            fetch('posts-index.json')
-             .then(res => res.json())
-               .then(posts => {
-            posts.forEach((post, index) => {
-            // Sidebar
-            const li = document.createElement('li');
-            li.innerHTML = `<a href="#${post.id}" class="section-link ${index === 0 ? 'active' : ''}">${post.title}</a>`;
-            nav.appendChild(li);
-
-            // Create placeholder section
-            const section = document.createElement('section');
-            section.id = post.id;
-            section.className = 'content-section' + (index === 0 ? ' active' : '');
-            main.appendChild(section);
-
-            // Load and render markdown
-            fetch(post.file)
-                .then(res => res.text())
-                .then(md => {
-                section.innerHTML = marked.parse(md);
-                });
-            });
-
-            // Navigation logic (same as before)
-            const sectionLinks = document.querySelectorAll('.section-link');
-            sectionLinks.forEach(link => {
-            link.addEventListener('click', function (e) {
-                e.preventDefault();
-                const targetId = this.getAttribute('href').substring(1);
-                sectionLinks.forEach(l => l.classList.remove('active'));
-                document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
-                this.classList.add('active');
-                document.getElementById(targetId).classList.add('active');
-                if (window.innerWidth <= 768) sidebar.style.display = 'none';
-                window.scrollTo(0, 0);
-            });
-            });
-        })
-        .catch(error => {
-            main.innerHTML = `<p style="color:red">خطأ في تحميل المحتوى: ${error.message}</p>`;
-        });
+const $ = (selector) => document.querySelector(selector);
+const mobile = matchMedia("(max-width:900px)");
+const digits = (n) => Number(n).toLocaleString("ar-EG");
+const read = (key) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+const favorites = new Set((read("favorites") || "").split(",").filter(Boolean));
+const themes = {
+  dark: ["ليلي", "#265653"],
+  sunset: ["غروب", "#9e496a"],
+  ocean: ["محيط", "#4289be"],
+  forest: ["غابة", "#587747"],
+  cream: ["كريمي", "#f7edcc"],
+  warm: ["دافئ", "#dfac81"],
+  matrix: ["أخضر", "#18b779"],
+};
+let posts = [],
+  current,
+  onlySaved = false,
+  request = 0;
+function theme(name) {
+  document.body.dataset.theme = name;
+  for (const item of $("#colors").children)
+    item.setAttribute("aria-pressed", item.dataset.name === name);
+  store("selectedTheme", name);
+}
+for (const [name, [title, swatch]] of Object.entries(themes)) {
+  const b = document.createElement("button");
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  b.dataset.name = name;
+  b.style.setProperty("--swatch", swatch);
+  b.onclick = () => theme(name);
+  $("#colors").append(b);
+}
+theme(
+  Object.hasOwn(themes, read("selectedTheme")) ? read("selectedTheme") : "dark",
+);
+let scale = Number(read("fontSizeMultiplier")) || 1;
+function resize(value) {
+  scale = Math.min(3, Math.max(0.8, value));
+  document.documentElement.style.setProperty("--font", scale);
+  $("#size").value = digits(Math.round(scale * 100)) + "٪";
+  $("#smaller").disabled = scale <= 0.8;
+  $("#larger").disabled = scale >= 3;
+  store("fontSizeMultiplier", scale);
+}
+resize(scale);
+$("#smaller").onclick = () => resize(Math.round(scale * 10 - 1) / 10);
+$("#larger").onclick = () => resize(Math.round(scale * 10 + 1) / 10);
+function settings(show) {
+  $("#settings").hidden = !show;
+  $("#options").setAttribute("aria-expanded", show);
+}
+$("#options").onclick = () => settings($("#settings").hidden);
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#settings,#options")) settings(false);
 });
+function drawer(show) {
+  const opened = show && mobile.matches;
+  $("aside").classList.toggle("open", opened);
+  $("#veil").hidden = !opened;
+  $("#menu").setAttribute("aria-expanded", opened);
+  $("header").inert = $("main").inert = opened;
+  if (opened) {
+    $("#close").focus();
+    document
+      .querySelector("nav [aria-current]")
+      ?.scrollIntoView({ block: "nearest" });
+  } else if (mobile.matches) $("#menu").focus();
+}
+$("#menu").onclick = () => drawer(true);
+$("#veil").onclick = $("#close").onclick = () => drawer(false);
+mobile.addEventListener("change", () => drawer(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (!$("#veil").hidden) drawer(false);
+    else if (!$("#settings").hidden) {
+      settings(false);
+      $("#options").focus();
+    }
+  }
+});
+const normalize = (s) =>
+  s
+    .normalize("NFD")
+    .replace(/[\p{M}ـ]/gu, "")
+    .replace(/ى/g, "ي")
+    .trim();
+function list() {
+  const nav = $("nav"),
+    filter = normalize($("#query").value);
+  nav.replaceChildren();
+  posts.forEach((post, i) => {
+    if (
+      (onlySaved && !favorites.has(post.id)) ||
+      !normalize(post.title).includes(filter)
+    )
+      return;
+    const link = document.createElement("a"),
+      number = document.createElement("small");
+    link.href = "#" + post.id;
+    number.textContent = digits(i + 1);
+    link.append(number, post.title);
+    if (post === current) link.setAttribute("aria-current", "page");
+    link.onclick = () => {
+      if (mobile.matches) drawer(false);
+      if (post === current) window.scrollTo(0, 0);
+    };
+    nav.append(link);
+  });
+  if (!nav.children.length)
+    nav.textContent = filter
+      ? "لا توجد نتائج مطابقة"
+      : "اضغط على علامة الحفظ لإضافة ورد إلى المفضلة.";
+}
+$("#query").oninput = list;
+function tab(saved) {
+  onlySaved = saved;
+  $("#saved").setAttribute("aria-pressed", saved);
+  $("#all").setAttribute("aria-pressed", !saved);
+  $("#query").value = "";
+  list();
+}
+$("#all").onclick = () => tab(false);
+$("#saved").onclick = () => tab(true);
+function savedState() {
+  const saved = favorites.has(current.id);
+  $("#save").setAttribute("aria-pressed", saved);
+  $("#save").title = saved ? "إزالة من المفضلة" : "حفظ في المفضلة";
+  $("#save").setAttribute("aria-label", $("#save").title);
+}
+$("#save").onclick = () => {
+  if (!current) return;
+  const id = current.id;
+  if (favorites.has(id)) favorites.delete(id);
+  else favorites.add(id);
+  store("favorites", [...favorites].join(","));
+  savedState();
+  list();
+};
+async function fetchFile(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw Error(r.status);
+  return r;
+}
+function failure(retry) {
+  const b = document.createElement("button");
+  b.textContent = "تعذّر التحميل. إعادة المحاولة";
+  b.onclick = retry;
+  $("article").replaceChildren(b);
+  $("article").setAttribute("aria-busy", "false");
+}
+function adjacent(selector, post, label) {
+  const a = $(selector);
+  a.hidden = !post;
+  if (post) {
+    a.href = "#" + post.id;
+    a.textContent = label + " · " + post.title;
+  }
+}
+async function show() {
+  const token = ++request;
+  current = posts.find((p) => p.id === location.hash.slice(1)) || posts[0];
+  const i = posts.indexOf(current),
+    article = $("article");
+  $("h1").textContent = current.title;
+  $(".number").textContent = digits(i + 1) + " من " + digits(posts.length);
+  document.title = current.title + " | الأوراد والأحزاب";
+  savedState();
+  list();
+  adjacent("#prev", posts[i - 1], "السابق");
+  adjacent("#next", posts[i + 1], "التالي");
+  article.setAttribute("aria-busy", "true");
+  article.textContent = "جارٍ تحميل النص…";
+  window.scrollTo(0, 0);
+  try {
+    const md = await (await fetchFile(current.file)).text();
+    if (token !== request) return;
+    article.innerHTML = marked.parse(md);
+    const heading = article.querySelector("h1");
+    if (heading) {
+      $("h1").textContent = heading.textContent;
+      heading.remove();
+      if (article.firstElementChild?.matches("hr"))
+        article.firstElementChild.remove();
+    }
+    for (const el of article.querySelectorAll("p")) {
+      const value = el.textContent.trim();
+      if (/^✨+$/u.test(value)) el.replaceWith(document.createElement("hr"));
+      if (normalize(value) === "بسم الله الرحمن الرحيم")
+        el.classList.add("basmala");
+    }
+    article.setAttribute("aria-busy", "false");
+  } catch {
+    if (token === request) failure(show);
+  }
+}
+function progress() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $("#progress").style.width =
+    (max > 0 ? Math.min(100, (100 * scrollY) / max) : 0) + "%";
+}
+window.addEventListener("scroll", progress, { passive: true });
+new ResizeObserver(progress).observe($("main"));
+async function start() {
+  try {
+    posts = await (await fetchFile("posts-index.json")).json();
+    window.addEventListener("hashchange", show);
+    show();
+  } catch {
+    failure(start);
+  }
+}
+$(".skip").onclick = (event) => {
+  event.preventDefault();
+  $("main").focus();
+  $("main").scrollIntoView();
+};
+start();

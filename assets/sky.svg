@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 260" fill="none">
+<defs>
+<radialGradient id="glow"><stop stop-color="#fadd98" stop-opacity=".32"/><stop offset="1" stop-color="#fadd98" stop-opacity="0"/></radialGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffdb91"/><stop offset="1" stop-color="#af8c51" stop-opacity=".08"/></linearGradient>
+<g id="tower" stroke="url(#gold)" fill="#092c2d" stroke-width="1.1">
+<path d="M-8 238L-6 98-10 86H-6V54L0 29 6 54V86H10L6 98 8 238Z"/>
+<path d="M0 30V18M-6 54H6M-10 86H10M-6 94H6M-7 140H7M-7 144H7M0 60V78M-3 106V132M3 106V132"/>
+</g>
+<g id="dome" stroke="url(#gold)" stroke-width="1.3" fill="#092c2d">
+<path d="M-52 140V84C-86 40-12 28 0 3 12 28 86 40 52 84V140"/>
+<path d="M0 3V-9M0 3C-6 26-55 44-35 84M0 3C6 26 55 44 35 84M0 4V84M-55 84H55M-52 89H52M-52 96H52"/>
+<path d="M5-16A6 6 0 1 1-4-22A5 5 0 0 0 5-16" fill="#dfba75"/>
+</g>
+<g id="wing">
+<use href="#tower" transform="translate(37 0)"/>
+<use href="#tower" transform="translate(174 72) scale(.7)"/>
+<use href="#dome" transform="translate(95 107)"/>
+<use href="#dome" transform="translate(205 178) scale(.56)"/>
+<use href="#dome" transform="translate(9 164) scale(.69)"/>
+<path stroke="#daba78" opacity=".55" d="M250 0V60M244 72L250 60 256 72 250 84Z"/>
+<circle cx="250" cy="72" r="45" fill="url(#glow)"/>
+<circle cx="250" cy="72" r="3" fill="#ffe4a9"/>
+</g></defs>
+<use href="#wing"/><use href="#wing" transform="translate(1000 0) scale(-1 1)"/>
+</svg>
