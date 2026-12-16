@@ -189,8 +189,8 @@ function formatArabic(article) {
         const range = text.match(/[٠-٩]+ *- *[٠-٩]+/);
         if (range) {
           const numbers = document.createElement("bdi");
-          numbers.dir = "ltr";
-          // Isolate each endpoint so RTL shaping cannot reverse the range.
+          // Read the range from the right while keeping each number's digits together.
+          numbers.dir = "rtl";
           for (const part of range[0].split(/( *- *)/)) {
             const endpoint = document.createElement("bdi");
             endpoint.dir = "ltr";
